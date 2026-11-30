@@ -11,7 +11,7 @@ export interface PlaceOption {
   state?: string;
   lat: number;
   lng: number;
-  group?: "Vijayawada" | "Greater Vijayawada" | "Major Indian Cities" | "Search results";
+  group?: string;
 }
 
 export interface SafetyMetrics {

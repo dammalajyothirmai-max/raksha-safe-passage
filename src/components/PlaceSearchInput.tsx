@@ -1,11 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, ChevronDown, Loader2, MapPin, Search } from "lucide-react";
-import { INDIA_PRESET_PLACES } from "@/data/india-presets";
+import {
+  INDIA_CITY_DIRECTORY_COUNT,
+  INDIA_STATE_COUNT,
+} from "@/data/india-cities";
+import { FEATURED_PLACES, INDIA_PRESET_PLACES } from "@/data/india-presets";
 import { searchIndiaPlaces } from "@/lib/routing.functions";
 import type { PlaceOption } from "@/lib/route-types";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+
+const MAX_LOCAL_RESULTS = 120;
 
 interface PlaceSearchInputProps {
   label: string;
@@ -24,20 +30,27 @@ export function PlaceSearchInput({
 }: PlaceSearchInputProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
   const [remoteResults, setRemoteResults] = useState<PlaceOption[]>([]);
   const [loading, setLoading] = useState(false);
   const searchPlacesFn = useServerFn(searchIndiaPlaces);
 
   const filteredPresets = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return INDIA_PRESET_PLACES;
+    const q = deferredQuery.trim().toLowerCase();
+    if (!q) return FEATURED_PLACES;
     return INDIA_PRESET_PLACES.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.subtitle.toLowerCase().includes(q) ||
-        (p.city?.toLowerCase().includes(q) ?? false),
+        (p.city?.toLowerCase().includes(q) ?? false) ||
+        (p.state?.toLowerCase().includes(q) ?? false),
     );
-  }, [query]);
+  }, [deferredQuery]);
+
+  const visiblePresets = useMemo(
+    () => filteredPresets.slice(0, MAX_LOCAL_RESULTS),
+    [filteredPresets],
+  );
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -67,19 +80,21 @@ export function PlaceSearchInput({
 
   const groupedPresets = useMemo(() => {
     const groups: Record<string, PlaceOption[]> = {};
-    for (const p of filteredPresets) {
+    for (const p of visiblePresets) {
       const key = p.group ?? "Vijayawada";
       if (!groups[key]) groups[key] = [];
       groups[key]!.push(p);
     }
     return Object.entries(groups);
-  }, [filteredPresets]);
+  }, [visiblePresets]);
 
   const handlePick = (place: PlaceOption) => {
     onChange(place);
     setOpen(false);
     setQuery("");
   };
+
+  const hasQuery = query.trim().length >= 2;
 
   return (
     <div className="space-y-1">
@@ -105,7 +120,7 @@ export function PlaceSearchInput({
         <PopoverContent
           align="start"
           sideOffset={6}
-          className="w-[var(--radix-popover-trigger-width)] min-w-[260px] p-0 border-border bg-popover"
+          className="w-[var(--radix-popover-trigger-width)] min-w-[260px] border-border bg-popover p-0"
         >
           <div className="flex items-center gap-2 border-b border-border px-3 py-2">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -113,20 +128,31 @@ export function PlaceSearchInput({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Type any city, area, station or street in India..."
+              placeholder="City, town, state, station or landmark..."
+              aria-label={`${label} search`}
               autoFocus
               className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
             />
             {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />}
           </div>
+
+          <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/45 px-3 py-1.5 text-[10px] text-muted-foreground">
+            <span>
+              {deferredQuery.trim()
+                ? `${filteredPresets.length.toLocaleString("en-IN")} directory matches`
+                : `${INDIA_CITY_DIRECTORY_COUNT.toLocaleString("en-IN")} cities & towns`}
+            </span>
+            <span>{INDIA_STATE_COUNT} states & UTs</span>
+          </div>
+
           <div className="max-h-72 overflow-y-auto p-1.5" role="listbox">
-            {query.trim().length >= 2 && (
+            {hasQuery && (
               <div className="mb-1.5">
                 <p className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  All-India Search
+                  Live map search
                 </p>
                 {loading && remoteResults.length === 0 ? (
-                  <p className="px-2 py-2 text-xs text-muted-foreground">Searching places across India...</p>
+                  <p className="px-2 py-2 text-xs text-muted-foreground">Searching more places across India...</p>
                 ) : remoteResults.length > 0 ? (
                   remoteResults.map((place) => (
                     <button
@@ -146,7 +172,7 @@ export function PlaceSearchInput({
                   ))
                 ) : (
                   <p className="px-2 py-1.5 text-xs text-muted-foreground">
-                    No extra map matches — try a city or landmark name.
+                    No extra landmark matches — directory results are below.
                   </p>
                 )}
               </div>
@@ -181,6 +207,30 @@ export function PlaceSearchInput({
                 })}
               </div>
             ))}
+
+            {filteredPresets.length > MAX_LOCAL_RESULTS && (
+              <p className="px-2 py-2 text-center text-xs text-muted-foreground">
+                Showing the first {MAX_LOCAL_RESULTS} matches — keep typing to narrow it down.
+              </p>
+            )}
+
+            {hasQuery && !loading && filteredPresets.length === 0 && remoteResults.length === 0 && (
+              <p className="px-2 py-4 text-center text-xs text-muted-foreground">
+                No places found. Try a nearby city, district, or landmark.
+              </p>
+            )}
+          </div>
+
+          <div className="border-t border-border px-3 py-1.5 text-center text-[10px] text-muted-foreground">
+            Instant local directory ·{" "}
+            <a
+              href="https://github.com/dr5hn/countries-states-cities-database"
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2 hover:text-foreground"
+            >
+              City data: CSC / ODbL
+            </a>
           </div>
         </PopoverContent>
       </Popover>

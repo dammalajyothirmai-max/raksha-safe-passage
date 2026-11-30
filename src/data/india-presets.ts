@@ -1,6 +1,7 @@
+import { INDIA_CITY_DIRECTORY } from "@/data/india-cities";
 import type { EmergencyContact, HelpPoint, PlaceOption } from "@/lib/route-types";
 
-export const INDIA_PRESET_PLACES: PlaceOption[] = [
+export const FEATURED_PLACES: PlaceOption[] = [
   // Original 16 Vijayawada areas
   { id: "vja-machavaram", name: "Machavaram", subtitle: "Vijayawada, Andhra Pradesh", city: "Vijayawada", state: "Andhra Pradesh", lat: 16.5236, lng: 80.6479, group: "Vijayawada" },
   { id: "vja-benz-circle", name: "Benz Circle", subtitle: "Vijayawada, Andhra Pradesh", city: "Vijayawada", state: "Andhra Pradesh", lat: 16.4995, lng: 80.6540, group: "Vijayawada" },
@@ -42,8 +43,10 @@ export const INDIA_PRESET_PLACES: PlaceOption[] = [
   { id: "in-kol-parkst", name: "Park Street", subtitle: "Kolkata, West Bengal", city: "Kolkata", state: "West Bengal", lat: 22.5519, lng: 88.3526, group: "Major Indian Cities" },
 ];
 
-export const DEFAULT_ORIGIN = INDIA_PRESET_PLACES[0]!; // Machavaram
-export const DEFAULT_DESTINATION = INDIA_PRESET_PLACES[1]!; // Benz Circle
+export const INDIA_PRESET_PLACES: PlaceOption[] = [...FEATURED_PLACES, ...INDIA_CITY_DIRECTORY];
+
+export const DEFAULT_ORIGIN = FEATURED_PLACES[0]!; // Machavaram
+export const DEFAULT_DESTINATION = FEATURED_PLACES[1]!; // Benz Circle
 
 export const CURATED_HELP_POINTS: Omit<HelpPoint, "distanceKm">[] = [
   // Vijayawada & Capital Region real help points

@@ -15,9 +15,7 @@ const placeSchema = z.object({
   state: z.string().optional(),
   lat: z.number().min(6).max(38),
   lng: z.number().min(67).max(98),
-  group: z
-    .enum(["Vijayawada", "Greater Vijayawada", "Major Indian Cities", "Search results"])
-    .optional(),
+  group: z.string().optional(),
 });
 
 export const searchIndiaPlaces = createServerFn({ method: "GET" })
@@ -54,7 +52,7 @@ export const planIndiaRoutes = createServerFn({ method: "POST" })
         lng: number;
         city?: string;
         state?: string;
-        group?: "Vijayawada" | "Greater Vijayawada" | "Major Indian Cities" | "Search results";
+        group?: string;
       } = {
         id: s.id,
         name: s.name,
