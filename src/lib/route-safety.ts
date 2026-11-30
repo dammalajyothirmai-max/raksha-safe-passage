@@ -512,6 +512,7 @@ export function formatTripShareText(
   route: ComputedRoute,
   timeOfDay: TimeOfDay,
   travelMode: TravelMode,
+  emergencySummary?: string,
 ): string {
   const pathNames = stops.map((s) => s.name).join(" → ");
   const timeLabel = timeOfDay === "day" ? "Day" : timeOfDay === "evening" ? "Evening" : "Late night";
@@ -527,6 +528,6 @@ export function formatTripShareText(
     `ETA: ${formatDuration(route.durationMin)} · ${route.distanceKm} km (${modeLabel}, ${timeLabel})`,
     `Stretches:`,
     stretchLines,
-    `Emergency: 112 (All-India) | 1091 / 181 (Women Helpline)`,
+    `Emergency: ${emergencySummary ?? "112 (All-India) | 1091 / 181 (Women Helpline)"}`,
   ].join("\n");
 }

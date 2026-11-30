@@ -7,6 +7,7 @@ import { DEFAULT_DESTINATION, DEFAULT_ORIGIN } from "@/data/india-presets";
 import { EmergencyContactsSection } from "@/components/EmergencyContactsSection";
 import { RouteCardsList } from "@/components/RouteCardsList";
 import { RoutePlannerControls } from "@/components/RoutePlannerControls";
+import { formatRouteHelplinesSummary } from "@/lib/route-helplines";
 import { formatTripShareText } from "@/lib/route-safety";
 import {
   getStretchHelpPoints,
@@ -197,7 +198,8 @@ function Index() {
 
   const handleShareTrip = async () => {
     if (!selectedRoute) return;
-    const text = formatTripShareText(activeStops, selectedRoute, timeOfDay, travelMode);
+    const emergencyLine = formatRouteHelplinesSummary(activeStops, selectedRoute.distanceKm);
+    const text = formatTripShareText(activeStops, selectedRoute, timeOfDay, travelMode, emergencyLine);
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({ title: "Raksha Route Trip", text });
@@ -256,6 +258,8 @@ function Index() {
           />
 
           <EmergencyContactsSection
+            stops={activeStops}
+            routeDistanceKm={selectedRoute?.distanceKm ?? 0}
             onShareTrip={handleShareTrip}
             canShare={selectedRoute !== null}
           />

@@ -1,15 +1,27 @@
+import { useMemo } from "react";
 import { MessageCircle, Phone, Share2 } from "lucide-react";
-import { NATIONAL_EMERGENCY_CONTACTS, VIJAYAWADA_POLICE_HELPLINES } from "@/data/india-presets";
+import { NATIONAL_EMERGENCY_CONTACTS } from "@/data/india-presets";
+import { getHelplinesForRoute } from "@/lib/route-helplines";
+import type { PlaceOption } from "@/lib/route-types";
 
 interface EmergencyContactsSectionProps {
+  stops: PlaceOption[];
+  routeDistanceKm?: number;
   onShareTrip: () => void;
   canShare: boolean;
 }
 
 export function EmergencyContactsSection({
+  stops,
+  routeDistanceKm = 0,
   onShareTrip,
   canShare,
 }: EmergencyContactsSectionProps) {
+  const routeHelplineGroups = useMemo(
+    () => getHelplinesForRoute(stops, routeDistanceKm),
+    [stops, routeDistanceKm],
+  );
+
   return (
     <div className="space-y-5 pt-1">
       <button
@@ -45,36 +57,38 @@ export function EmergencyContactsSection({
         </ul>
       </section>
 
-      <section className="space-y-2.5" aria-label="Vijayawada police helplines">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          Vijayawada police helplines
-        </h3>
-        <ul className="space-y-1.5">
-          {VIJAYAWADA_POLICE_HELPLINES.map((c) => (
-            <li key={c.number}>
-              <a
-                href={c.href}
-                target={c.isWhatsApp ? "_blank" : undefined}
-                rel={c.isWhatsApp ? "noreferrer" : undefined}
-                className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:border-primary/60 hover:bg-surface-elevated"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-foreground">{c.title}</p>
-                  <p className="truncate text-[11px] text-muted-foreground">{c.subtitle}</p>
-                </div>
-                <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums text-primary">
-                  {c.isWhatsApp ? (
-                    <MessageCircle className="h-3.5 w-3.5 text-safety-safe" />
-                  ) : (
-                    <Phone className="h-3.5 w-3.5" />
-                  )}
-                  {c.number}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {routeHelplineGroups.map((group) => (
+        <section key={group.key} className="space-y-2.5" aria-label={group.heading}>
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {group.heading}
+          </h3>
+          <ul className="space-y-1.5">
+            {group.contacts.map((c) => (
+              <li key={`${group.key}-${c.number}`}>
+                <a
+                  href={c.href}
+                  target={c.isWhatsApp ? "_blank" : undefined}
+                  rel={c.isWhatsApp ? "noreferrer" : undefined}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2.5 transition-colors hover:border-primary/60 hover:bg-surface-elevated"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-foreground">{c.title}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">{c.subtitle}</p>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold tabular-nums text-primary">
+                    {c.isWhatsApp ? (
+                      <MessageCircle className="h-3.5 w-3.5 text-safety-safe" />
+                    ) : (
+                      <Phone className="h-3.5 w-3.5" />
+                    )}
+                    {c.number}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
 
       <p className="text-[11px] leading-relaxed text-muted-foreground">
         Road routes and nearby help points come from live OpenStreetMap data across India.
