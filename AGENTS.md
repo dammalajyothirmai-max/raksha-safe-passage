@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project Architecture Rules
+
+- **India routing & geocoding go through server functions (`src/lib/routing.functions.ts` → `src/lib/routing.server.ts`)** — avoids browser CORS issues, sends clean `User-Agent` headers to Photon/OSRM, and stays Worker-compatible with `redirect: "manual"`.
+- **Keep Leaflet map code client-only via lazy import inside `<ClientOnly>` (`src/components/SafeRouteMap.tsx`)** — Leaflet touches `window`/`document` at module evaluation time and breaks SSR if statically imported by routes.
+- **Keep safety scoring pure and deterministic in `src/lib/route-safety.ts`** — keeps route ranking, stretch grouping, and fallback routing fast, reproducible, and unit-testable without live network calls.
